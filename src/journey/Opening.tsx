@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react';
 import { gsap, prefersReducedMotion } from './motion';
-import { Art, art, Doves, Petals, RoyalBalloon } from './bits';
+import { Art, art, Birds, Petals, RoyalBalloon, Songbird } from './bits';
 import { names, wedding } from '../wedding.config';
 
 const PULL_TO_RELEASE = 64;
@@ -85,7 +85,10 @@ export function Opening({ onRelease, onReveal, onDone }: Props) {
       .to($('.burst img'), { autoAlpha: 0, duration: 0.8, stagger: 0.05 }, 3)
       .fromTo($('.flight-ribbon'), { autoAlpha: 0, scaleX: 0.5 }, { autoAlpha: 0.95, scaleX: 1, duration: 1.4, ease: 'power2.out' }, 1.2)
       .to($('.flight-ribbon'), { autoAlpha: 0, duration: 0.7 }, 4)
-      .fromTo($('.flight-doves'), { autoAlpha: 1, x: '-30vw', y: 0.05 * vh }, { x: '125vw', y: -0.08 * vh, duration: 3.4, ease: 'none' }, 1.9)
+      // one songbird sweeps up past the camera
+      .fromTo($('.flight-front'), { autoAlpha: 0, x: '-14vw', y: 0.34 * vh, scale: 0.35, rotation: -8 }, { x: '30vw', y: -0.62 * vh, scale: 1.25, rotation: 7, duration: 2.4, ease: 'power1.in' }, 0.6)
+      .to($('.flight-front'), { autoAlpha: 1, duration: 0.4 }, 0.6)
+      .fromTo($('.flight-birds'), { autoAlpha: 1, x: '-30vw', y: 0.05 * vh }, { x: '125vw', y: -0.08 * vh, duration: 3.4, ease: 'none' }, 0.9)
       // foreground clouds close, the hero takes over beneath them, and they part
       .fromTo($('.flight-bank.is-left'), { xPercent: -120, y: -0.1 * vh, autoAlpha: 1 }, { xPercent: 0, y: 0, duration: 1.9, ease: 'power1.inOut' }, 2.7)
       .fromTo($('.flight-bank.is-right'), { xPercent: 120, y: -0.1 * vh, autoAlpha: 1 }, { xPercent: 0, y: 0, duration: 1.9, ease: 'power1.inOut' }, 2.7)
@@ -124,12 +127,13 @@ export function Opening({ onRelease, onReveal, onDone }: Props) {
         <div className="opening-far-cloud"><Art name="cloud-3" eager className="drift drift-a" /><Art name="cloud-2" eager className="drift drift-b" /></div>
         <img className="opening-garden" src={art('garden')} alt="" draggable={false} fetchPriority="high" />
         <div className="sunrays" aria-hidden="true" />
-        <Doves top={24} delay={3} />
+        <Birds top={23} delay={-3.5} />
         <div className="opening-branch is-left"><Art name="branch-left" eager /></div>
         <div className="opening-branch is-right"><Art name="branch-right" eager /></div>
       </div>
 
-      <div className="flight-doves"><Doves top={0} /></div>
+      <div className="flight-birds"><Birds top={0} /></div>
+      <div className="flight-front" aria-hidden="true"><Songbird front /></div>
 
       <div className="opening-title halo">
         <p className="opening-overline">{wedding.opening.title}</p>

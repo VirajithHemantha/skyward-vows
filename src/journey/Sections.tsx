@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { gsap, ScrollTrigger, prefersReducedMotion, useMotion } from './motion';
-import { Art, art, CloudSeam, Doves, Flourish, Heading, Monogram, Petals, RoyalBalloon } from './bits';
+import { Art, art, Birds, CloudSeam, Flourish, Heading, Monogram, Petals, RoyalBalloon } from './bits';
 import { glideTo } from './smooth';
 import { Trail } from './Trail';
 import { dateDots, dateFull, dateLong, names, wedding } from '../wedding.config';
@@ -38,7 +38,7 @@ export function Hero({ playing, settled }: { playing: boolean; settled: boolean 
       <div className="hero-clouds" aria-hidden="true">
         <Art name="cloud-2" eager className="drift drift-a" /><Art name="cloud-5" eager className="drift drift-b" />
       </div>
-      <Doves top={34} delay={9} />
+      {playing && <Birds top={36} delay={-1.5} leftward />}
       <div className="hero-text halo">
         <div data-hero><Monogram /></div>
         <p className="hero-overline" data-hero>{wedding.hero.overline}</p>
@@ -295,7 +295,7 @@ export function Finale() {
       <div className="finale-view">
         <img className="finale-sky" src={art('sunset')} alt="" loading="lazy" />
         <div className="sunrays is-dusk" aria-hidden="true" />
-        <Doves top={40} delay={2} />
+        <Birds top={42} delay={-2.5} />
         <div className="finale-balloon">
           <div className="sway">
             <Art name="ribbon-5" className="finale-ribbon is-a" /><Art name="ribbon-4" className="finale-ribbon is-b" />

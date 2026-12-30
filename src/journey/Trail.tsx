@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { gsap, prefersReducedMotion } from './motion';
 import { RoyalBalloon } from './bits';
 
@@ -15,6 +15,40 @@ function xAt(stops: Stop[], y: number) {
   // Swing across only in the gap between stops, clear of their words.
   const t = Math.min(1, Math.max(0, ((y - a.y) / (b.y - a.y || 1) - 0.2) / 0.6));
   return a.x + (b.x - a.x) * t * t * t * (t * (6 * t - 15) + 10);
+}
+
+/** The drawn trail: a ribbon that swells and thins like a pen stroke, a fine thread winding round it, and gold leaves. */
+function ornament(stops: Stop[], height: number, clearStops: boolean) {
+  const left: string[] = [], right: string[] = [], sheen: string[] = [], thread: string[] = [];
+  const leaves: string[] = [], pearls: { x: number; y: number }[] = [];
+  let length = 0, nextLeaf = 70, side = 1, last = { x: xAt(stops, TOP), y: TOP };
+  const at = (x: number, y: number) => `${x.toFixed(1)} ${y.toFixed(1)}`;
+
+  for (let y = TOP; y <= height; y += 5) {
+    const x = xAt(stops, y);
+    length += Math.hypot(x - last.x, y - last.y);
+    last = { x, y };
+    const dx = xAt(stops, y + 2) - xAt(stops, y - 2), size = Math.hypot(dx, 4);
+    const tx = dx / size, ty = 4 / size, nx = ty, ny = -tx; // along, and across, the trail
+    const taper = Math.min(1, (y - TOP) / 60, (height - y) / 60);
+    const half = 0.5 + taper * (0.6 + 3.5 * Math.sin(length / 58) ** 2);
+    left.push(at(x - nx * half, y - ny * half));
+    right.push(at(x + nx * half, y + ny * half));
+    sheen.push(at(x - nx * half * 0.35, y - ny * half * 0.35));
+    const wind = 8.5 * taper * Math.cos(length / 58);
+    thread.push(at(x + nx * wind, y + ny * wind));
+
+    // Timeline islands have open arches, so no leaves grow behind them.
+    const hidden = clearStops && stops.slice(1, -1).some((s) => Math.abs(s.y - y) < 105);
+    if (length > nextLeaf && height - y > 60 && !hidden) {
+      const angle = Math.atan2(ty, tx) * 180 / Math.PI;
+      leaves.push(`translate(${at(x, y)}) rotate(${(angle + side * 42).toFixed(1)}) scale(1 ${side})`);
+      pearls.push({ x: x - nx * side * 12, y: y - ny * side * 12 });
+      side = -side;
+      nextLeaf = length + 92;
+    }
+  }
+  return { ribbon: `M${left.join('L')}L${right.reverse().join('L')}Z`, sheen: `M${sheen.join('L')}`, thread: `M${thread.join('L')}`, leaves, pearls };
 }
 
 /**
@@ -73,17 +107,19 @@ export function Trail({ sway, wideSway, id, stars }: {
     return () => { tween.scrollTrigger?.kill(); tween.kill(); };
   }, [box]);
 
-  const line = (shift: number) => {
+  const line = () => {
     let d = '';
-    for (let y = TOP; y <= box.h; y += 10) d += `${d ? 'L' : 'M'}${(xAt(box.stops, y) + shift).toFixed(1)} ${y}`;
+    for (let y = TOP; y <= box.h; y += 10) d += `${d ? 'L' : 'M'}${xAt(box.stops, y).toFixed(1)} ${y}`;
     return d;
   };
 
+  const gold = useMemo(() => (box.h ? ornament(box.stops, box.h, !stars) : null), [box, stars]);
+
   return (
     <div className="trail" ref={root} aria-hidden="true">
-      {box.h > 0 && (
+      {gold && (
         <>
-        <svg width={box.w} height={box.h}><path d={line(0)} className="trail-ghost" /></svg>
+        <svg width={box.w} height={box.h}><path d={line()} className="trail-ghost" /></svg>
         <div className="trail-window" ref={reveal}><div ref={drawing}>
         <svg width={box.w} height={box.h}>
           <defs>
@@ -92,8 +128,15 @@ export function Trail({ sway, wideSway, id, stars }: {
             </linearGradient>
           </defs>
           <g fill="none" stroke={`url(#${id}-gold)`}>
-            <path d={line(0)} strokeWidth="2.4" />
-            <path d={line(9)} strokeWidth="2.2" strokeDasharray=".1 9" strokeLinecap="round" />
+            <path d={gold.thread} strokeWidth="1" />
+            <g fill={`url(#${id}-gold)`} stroke="none">
+              <path d={gold.ribbon} />
+              {gold.leaves.map((transform) => (
+                <path key={transform} transform={transform} d="M0 0C6-1 8-6 15-7 21-7.500 25-4 29 0 24 2 19 3.500 13 2.500 8 1.700 5 .5 0 0Z" />
+              ))}
+              {gold.pearls.map((p) => <circle key={p.y} cx={p.x} cy={p.y} r="1.7" />)}
+            </g>
+            <path d={gold.sheen} stroke="#fff6dc" strokeWidth=".8" opacity=".8" />
             {stars && box.stops.slice(1, -1).map((s, i) => (
               <path key={i} transform={`translate(${s.x} ${s.y})`} stroke="none" fill="#d9bb7c"
                 d="M0-13C1.5-3 3-1.5 13 0 3 1.5 1.5 3 0 13-1.5 3-3 1.5-13 0-3-1.5-1.5-3 0-13z" />

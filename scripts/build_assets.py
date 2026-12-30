@@ -7,7 +7,7 @@ import json
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import numpy as np
-from PIL import Image, ImageOps
+from PIL import Image, ImageDraw, ImageOps
 from scipy import ndimage as nd
 
 SRC, OUT = Path('public/bloon'), Path('public/journey')
@@ -136,6 +136,29 @@ for i, b in enumerate([(516, 24, 1026, 229), (1022, 22, 1524, 202), (514, 226, 1
 for i, b in enumerate([(526, 594, 684, 758), (692, 595, 850, 750), (852, 612, 1020, 750), (1020, 597, 1184, 768),
                        (1355, 595, 1522, 758), (680, 780, 848, 940)], 1):
     save(main_component(bits, b), f'petal-{i}', w=72)
+
+# ---------- songbirds ----------
+# Each bird is split into body and wings on one shared canvas, so the page can flap the wings from the shoulder.
+birds = clean(load('Six Blue and Peach Songbirds in Flight'), 24, 238)
+
+def bird_part(name, box, outline, w):
+    """Keep what lies inside `outline` (sheet coordinates) with a slightly feathered cut."""
+    mask = Image.new('L', birds.size)
+    ImageDraw.Draw(mask).polygon(outline, fill=255)
+    part = np.array(birds)
+    part[..., 3] = part[..., 3] * nd.gaussian_filter(np.array(mask) / 255., 2)
+    save(Image.fromarray(part).crop(box), f'bird-{name}', w=w)
+
+side_box, front_box = (505, 510, 1015, 995), (428, 40, 1118, 487)
+bird_part('body', side_box, [(505, 995), (505, 900), (700, 851), (738, 840), (762, 828), (785, 807), (803, 790), (840, 777),
+                         (885, 772), (925, 772), (960, 800), (960, 995)], 300)
+bird_part('wing-near', side_box, [(505, 620), (600, 630), (715, 720), (765, 752), (803, 788), (826, 800), (834, 814), (822, 826),
+                              (795, 829), (762, 830), (740, 834), (715, 846), (600, 830), (505, 720)], 300)
+bird_part('wing-far', side_box, [(768, 754), (755, 700), (900, 510), (1015, 510), (1015, 620), (895, 772), (880, 785), (806, 798), (801, 785)], 300)
+bird_part('front-body', front_box, [(725, 150), (815, 150), (806, 215), (816, 236), (825, 256), (824, 292), (818, 316), (803, 337), (910, 385),
+                                (910, 487), (630, 487), (630, 385), (738, 337), (724, 316), (718, 292), (717, 256), (726, 236), (736, 215)], 420)
+bird_part('front-left', front_box, [(428, 40), (560, 40), (732, 215), (745, 230), (745, 330), (730, 337), (600, 337), (560, 310), (500, 262), (428, 200)], 420)
+bird_part('front-right', front_box, [(1118, 40), (980, 40), (810, 215), (797, 230), (797, 330), (812, 337), (945, 337), (985, 310), (1046, 262), (1118, 200)], 420)
 
 # ---------- blossom branches lifted off the garden's blue sky ----------
 def branch(box, name):

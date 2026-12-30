@@ -69,21 +69,25 @@ export function Petals({ count = 5 }: { count?: number }) {
   );
 }
 
-export function Dove({ className = '', style }: { className?: string; style?: CSSProperties }) {
+/** One songbird whose wings flap from the shoulder. It always faces right; `front` faces the viewer. */
+export function Songbird({ front }: { front?: boolean }) {
   return (
-    <svg className={`dove ${className}`} style={style} viewBox="0 0 80 60" aria-hidden="true">
-      <g className="dove-far"><path d="M40 33C40 20 46 8 60 2c0 6-1 9-3 12 3-1 4-1 6-1-2 5-4 7-7 9 2 0 3 0 5 1-4 6-10 10-17 12z" fill="#dfe3e8" /></g>
-      <path d="M74 31c-4-5-9-5-13-2-7 5-15 5-24 4-9 0-17 2-27 1 3 3 6 4 9 4-4 2-8 3-13 3 8 5 21 4 31 3 13 0 23-3 29-9 2-2 4-3 8-4z" fill="#fff" />
-      <g className="dove-near"><path d="M46 36C41 24 32 12 14 6c1 5 3 8 5 10-3-1-5-1-7 0 3 4 6 6 9 8-2 0-4 0-6 1 6 7 16 12 26 14z" fill="#fbfaf7" /></g>
-    </svg>
+    <div className={`songbird ${front ? 'is-front' : ''}`}>
+      {front ? (
+        <><Art name="bird-front-left" className="front-left" eager /><Art name="bird-front-right" className="front-right" eager /><Art name="bird-front-body" eager /></>
+      ) : (
+        <><Art name="bird-wing-far" className="wing-far" eager /><Art name="bird-body" eager /><Art name="bird-wing-near" className="wing-near" eager /></>
+      )}
+    </div>
   );
 }
 
-/** A small flock that crosses the scene now and then. */
-export function Doves({ top = 20, delay = 0 }: { top?: number; delay?: number }) {
+/** Two songbirds that cross the scene now and then, in either direction. */
+export function Birds({ top = 20, delay = 0, leftward }: { top?: number; delay?: number; leftward?: boolean }) {
   return (
-    <div className="doves" aria-hidden="true" style={vars({ top: `${top}%`, '--d': `${delay}s` })}>
-      <Dove /><Dove style={{ width: 24, margin: '26px 0 0 14px' }} />
+    <div className={`birds ${leftward ? 'is-leftward' : ''}`} aria-hidden="true" style={vars({ top: `${top}%`, '--d': `${delay}s` })}>
+      <div className={`bird ${leftward ? '' : 'is-far'}`}><Songbird /></div>
+      <div className={`bird ${leftward ? 'is-far' : ''}`}><Songbird /></div>
     </div>
   );
 }
